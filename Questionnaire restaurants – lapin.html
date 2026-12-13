@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questionnaire restaurants – lapin</title>
+<meta name="claude:search" content="Questionnaire de prospection pour restaurants acheteurs de lapin à Abidjan. On remplit les 7 questions pendant la visite, les réponses sont enregistrées sur l’appareil et peuvent être exportées en fichier Excel (CSV). Aussi appelé fiche client, formulaire de prospection ou mini CRM. Vert forêt et jaune paille.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F3F5EF; --surface:#FFFFFF; --ink:#16241B; --muted:#5B6B60;
+  --line:#D5DDCF; --brand:#1F5D3A; --brand-ink:#FFFFFF; --hay:#E3B23C; --danger:#A8321F;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#101712; --surface:#18221B; --ink:#E9EFE6; --muted:#9DAEA3; --line:#2A382E;
+    --brand:#5FBF86; --brand-ink:#0C1A11; --hay:#E3B23C; --danger:#F08A76; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101712; --surface:#18221B; --ink:#E9EFE6; --muted:#9DAEA3; --line:#2A382E;
+  --brand:#5FBF86; --brand-ink:#0C1A11; --hay:#E3B23C; --danger:#F08A76; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:10}
+header{background:var(--brand);color:var(--brand-ink);padding:22px 18px 18px}
+header h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.01em}
+header p{margin:4px 0 0;opacity:.85;font-size:.95rem}
+nav{display:flex;gap:6px;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav button{flex:1;padding:10px 8px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-family:inherit;font-weight:600;font-size:.95rem;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hay);outline-offset:2px}
+main{max-width:640px;margin:0 auto;padding:16px 14px 60px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:1.05rem;font-weight:800}
+label.q{display:block;font-weight:600;margin-bottom:8px}
+.n{display:inline-block;min-width:1.6em;color:var(--brand);font-weight:800}
+.q-block{padding:14px 0;border-top:1px solid var(--line)}
+.q-block:first-of-type{border-top:0;padding-top:0}
+input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.choices{display:grid;gap:8px}
+.choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.choice input{accent-color:var(--brand);width:20px;height:20px;margin:0}
+.choice:has(input:checked){border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--surface))}
+.hidden{display:none}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--hay);color:#2B2104;font-family:inherit;font-weight:800;font-size:1.05rem;cursor:pointer}
+.btn.alt{background:var(--brand);color:var(--brand-ink)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-weight:600}
+.msg.ok{background:color-mix(in srgb,var(--brand) 16%,var(--surface));color:var(--ink)}
+.msg.err{background:color-mix(in srgb,var(--danger) 14%,var(--surface));color:var(--danger)}
+.entry h3{margin:0;font-size:1.05rem}
+.entry .tel{color:var(--muted);font-size:.9rem}
+.entry dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.92rem}
+.entry dt{color:var(--muted)}
+.entry dd{margin:0;font-weight:600}
+.entry .bar{display:flex;justify-content:space-between;align-items:center}
+.tag{padding:3px 10px;border-radius:99px;font-size:.8rem;font-weight:800}
+.tag.oui{background:var(--brand);color:var(--brand-ink)}
+.tag.peut{background:var(--hay);color:#2B2104}
+.tag.non{background:var(--line);color:var(--ink)}
+.del{margin-top:12px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--danger);font-family:inherit;font-weight:600;font-size:.85rem;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.actions{display:grid;gap:8px;margin-bottom:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Restaurants et lapin</h1>
+  <p>Fiche de prospection : remplis-la pendant la visite.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" id="tab-form" aria-selected="true">Nouvelle fiche</button>
+  <button role="tab" id="tab-list" aria-selected="false">Fiches enregistrées (0)</button>
+</nav>
+
+<main>
+  <section id="view-form">
+    <div class="card">
+      <h2>Le restaurant</h2>
+      <div class="q-block">
+        <label class="q" for="nom">Nom du restaurant</label>
+        <input type="text" id="nom" autocomplete="off">
+      </div>
+      <div class="q-block">
+        <label class="q" for="tel">Téléphone du contact</label>
+        <input type="tel" id="tel" inputmode="tel" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Le questionnaire</h2>
+
+      <div class="q-block">
+        <label class="q" for="q1"><span class="n">1.</span>Combien de lapins il vous faut en moyenne par semaine ?</label>
+        <input type="number" id="q1" min="0" inputmode="numeric" placeholder="Nombre de lapins">
+      </div>
+
+      <div class="q-block">
+        <span class="q" style="display:block;font-weight:600;margin-bottom:8px"><span class="n">2.</span>Vous préférez les lapins vivants ou morts ?</span>
+        <div class="choices" id="q2"></div>
+      </div>
+
+      <div class="q-block">
+        <label class="q" for="q3"><span class="n">3.</span>Quel est le poids que vous souhaitez avoir ?</label>
+        <input type="number" id="q3" min="0" step="0.1" inputmode="decimal" placeholder="Poids en kg">
+      </div>
+
+      <div class="q-block">
+        <span class="q" style="display:block;font-weight:600;margin-bottom:8px"><span class="n">4.</span>Comment vous procurez-vous vos lapins actuellement ?</span>
+        <div class="choices" id="q4"></div>
+        <input type="text" id="q4a" class="hidden" style="margin-top:8px" placeholder="Précisez la méthode utilisée" autocomplete="off">
+      </div>
+
+      <div class="q-block hidden" id="block5">
+        <span class="q" style="display:block;font-weight:600;margin-bottom:8px"><span class="n">5.</span>Est-ce que votre fournisseur actuel parvient à satisfaire vos demandes ?</span>
+        <div class="choices" id="q5"></div>
+      </div>
+
+      <div class="q-block">
+        <label class="q" for="q6"><span class="n">6.</span>À combien vous achetez vos lapins actuellement ?</label>
+        <div class="row">
+          <input type="number" id="q6" min="0" inputmode="numeric" placeholder="Prix en FCFA">
+          <select id="q6u" aria-label="Unité du prix">
+            <option value="par kg">par kg</option>
+            <option value="par lapin">par lapin</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <span class="q" style="display:block;font-weight:600;margin-bottom:8px"><span class="n">7.</span>Seriez-vous prêt à tester un nouveau fournisseur ?</span>
+        <div class="choices" id="q7"></div>
+      </div>
+    </div>
+
+    <button class="btn" id="save">Enregistrer la fiche</button>
+    <div id="formMsg" role="status"></div>
+  </section>
+
+  <section id="view-list" class="hidden">
+    <div class="actions">
+      <button class="btn alt" id="exportBtn">Télécharger pour Excel (CSV)</button>
+    </div>
+    <div id="exportMsg" role="status"></div>
+    <div id="entries"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY = "lapin-fiches";
+  var Q = {
+    q2: ["Vivants", "Morts", "Les deux"],
+    q4: ["Un fournisseur me livre", "Je vais moi-même au marché", "Je vais chez un vendeur ou un éleveur", "Autre"],
+    q5: ["Oui", "Non", "En partie"],
+    q7: ["Oui", "Peut-être", "Non"]
+  };
+  var fiches = [];
+  try { fiches = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { fiches = []; }
+  if (!Array.isArray(fiches)) fiches = [];
+
+  function persist(){ try { localStorage.setItem(KEY, JSON.stringify(fiches)); return true; } catch (e) { return false; } }
+  function $(id){ return document.getElementById(id); }
+
+  // Construire les choix
+  Object.keys(Q).forEach(function(name){
+    var box = $(name);
+    Q[name].forEach(function(txt){
+      var l = document.createElement("label");
+      l.className = "choice";
+      var i = document.createElement("input");
+      i.type = "radio"; i.name = name; i.value = txt;
+      var s = document.createElement("span");
+      s.textContent = txt;
+      l.appendChild(i); l.appendChild(s);
+      box.appendChild(l);
+    });
+  });
+
+  function val(name){
+    var r = document.querySelector('input[name="' + name + '"]:checked');
+    return r ? r.value : "";
+  }
+
+  // Question 5 visible seulement si un fournisseur livre
+  $("q4").addEventListener("change", function(){
+    var livre = val("q4") === Q.q4[0];
+    $("block5").classList.toggle("hidden", !livre);
+    var autre = val("q4") === Q.q4[3];
+    $("q4a").classList.toggle("hidden", !autre);
+    if (autre) { $("q4a").focus(); } else { $("q4a").value = ""; }
+    if (!livre) {
+      var r = document.querySelector('input[name="q5"]:checked');
+      if (r) r.checked = false;
+    }
+  });
+
+  // Onglets
+  function show(which){
+    var form = which === "form";
+    $("view-form").classList.toggle("hidden", !form);
+    $("view-list").classList.toggle("hidden", form);
+    $("tab-form").setAttribute("aria-selected", form);
+    $("tab-list").setAttribute("aria-selected", !form);
+    if (!form) render();
+    window.scrollTo(0, 0);
+  }
+  $("tab-form").onclick = function(){ show("form"); };
+  $("tab-list").onclick = function(){ show("list"); };
+
+  function counter(){ $("tab-list").textContent = "Fiches enregistrées (" + fiches.length + ")"; }
+
+  function msg(el, text, type){
+    el.innerHTML = "";
+    if (!text) return;
+    var p = document.createElement("p");
+    p.className = "msg " + type;
+    p.textContent = text;
+    el.appendChild(p);
+  }
+
+  // Enregistrer
+  $("save").onclick = function(){
+    var nom = $("nom").value.trim();
+    if (!nom) { msg($("formMsg"), "Indique le nom du restaurant avant d’enregistrer.", "err"); $("nom").focus(); return; }
+    fiches.unshift({
+      id: Date.now(),
+      date: new Date().toISOString().slice(0, 10),
+      nom: nom,
+      tel: $("tel").value.trim(),
+      q1: $("q1").value,
+      q2: val("q2"),
+      q3: $("q3").value,
+      q4: val("q4"),
+      q4a: $("q4a").value.trim(),
+      q5: val("q5"),
+      q6: $("q6").value,
+      q6u: $("q6u").value,
+      q7: val("q7")
+    });
+    var ok = persist();
+    counter();
+    // Vider le formulaire
+    ["nom","tel","q1","q3","q4a","q6"].forEach(function(id){ $(id).value = ""; });
+    document.querySelectorAll('input[type="radio"]').forEach(function(r){ r.checked = false; });
+    $("block5").classList.add("hidden");
+    $("q4a").classList.add("hidden");
+    msg($("formMsg"), ok ? "Fiche enregistrée pour « " + nom + " »." : "Fiche gardée pour cette session seulement : l’appareil refuse l’enregistrement.", ok ? "ok" : "err");
+    window.scrollTo(0, 0);
+  };
+
+  // Affichage de la liste
+  function tagClass(v){ return v === "Oui" ? "oui" : (v === "Non" ? "non" : "peut"); }
+
+  function render(){
+    var box = $("entries");
+    box.innerHTML = "";
+    if (!fiches.length) {
+      var e = document.createElement("p");
+      e.className = "empty";
+      e.textContent = "Aucune fiche pour l’instant. Remplis ta première visite dans « Nouvelle fiche ».";
+      box.appendChild(e);
+      return;
+    }
+    fiches.forEach(function(f){
+      var c = document.createElement("article");
+      c.className = "card entry";
+
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      var h = document.createElement("h3");
+      h.textContent = f.nom;
+      bar.appendChild(h);
+      if (f.q7) {
+        var t = document.createElement("span");
+        t.className = "tag " + tagClass(f.q7);
+        t.textContent = f.q7 === "Oui" ? "Intéressé" : (f.q7 === "Non" ? "Pas intéressé" : "À relancer");
+        bar.appendChild(t);
+      }
+      c.appendChild(bar);
+
+      var meta = document.createElement("div");
+      meta.className = "tel";
+      meta.textContent = (f.tel ? f.tel + " · " : "") + f.date;
+      c.appendChild(meta);
+
+      var dl = document.createElement("dl");
+      var rows = [
+        ["Lapins par semaine", f.q1],
+        ["Vivants ou morts", f.q2],
+        ["Poids souhaité", f.q3 ? f.q3 + " kg" : ""],
+        ["Approvisionnement", f.q4 === "Autre" && f.q4a ? "Autre : " + f.q4a : f.q4],
+        ["Fournisseur satisfaisant", f.q5],
+        ["Prix actuel", f.q6 ? Number(f.q6).toLocaleString("fr-FR") + " FCFA " + f.q6u : ""],
+        ["Prêt à tester", f.q7]
+      ];
+      rows.forEach(function(r){
+        if (!r[1]) return;
+        var dt = document.createElement("dt"); dt.textContent = r[0];
+        var dd = document.createElement("dd"); dd.textContent = r[1];
+        dl.appendChild(dt); dl.appendChild(dd);
+      });
+      c.appendChild(dl);
+
+      var del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "Supprimer";
+      var armed = false;
+      del.onclick = function(){
+        if (!armed) { armed = true; del.textContent = "Confirmer la suppression"; return; }
+        fiches = fiches.filter(function(x){ return x.id !== f.id; });
+        persist(); counter(); render();
+      };
+      c.appendChild(del);
+      box.appendChild(c);
+    });
+  }
+
+  // Export CSV (lisible par Excel)
+  function cell(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+  $("exportBtn").onclick = function(){
+    if (!fiches.length) { msg($("exportMsg"), "Rien à exporter : enregistre d’abord une fiche.", "err"); return; }
+    var head = ["Date","Restaurant","Téléphone","Lapins par semaine","Vivants ou morts","Poids souhaité (kg)","Approvisionnement","Fournisseur satisfaisant","Prix actuel (FCFA)","Unité du prix","Prêt à tester"];
+    var lines = [head.map(cell).join(";")];
+    fiches.slice().reverse().forEach(function(f){
+      lines.push([f.date,f.nom,f.tel,f.q1,f.q2,f.q3,(f.q4 === "Autre" && f.q4a ? "Autre : " + f.q4a : f.q4),f.q5,f.q6,f.q6u,f.q7].map(cell).join(";"));
+    });
+    var text = "\uFEFF" + lines.join("\r\n");
+    function fallback(){
+      var blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "fiches-lapin.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      msg($("exportMsg"), "Fichier généré. S’il ne se télécharge pas, ouvre cette page dans Chrome.", "ok");
+    }
+    var asked = false;
+    try { asked = !!(window.claude && window.claude.use); } catch (e) { asked = false; }
+    if (!asked) { fallback(); return; }
+    window.claude.use("downloads").then(function(d){
+      if (!d) { fallback(); return; }
+      return d.save({ filename: "fiches-lapin.csv", data: text }).then(function(){
+        msg($("exportMsg"), "Fichier enregistré. Ouvre-le avec Excel.", "ok");
+      }, function(err){
+        var code = err && err.code;
+        if (code === "declined") { msg($("exportMsg"), "Téléchargement annulé.", "err"); }
+        else { msg($("exportMsg"), "Le téléchargement n’est pas possible ici. Ouvre cette page dans Chrome, puis réessaie.", "err"); }
+      });
+    }, function(){ fallback(); });
+  };
+
+  counter();
+})();
+</script>
+</body>
+</html>
