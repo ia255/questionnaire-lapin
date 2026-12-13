@@ -86,7 +86,11 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
 <main>
   <section id="view-form">
     <div class="card">
-      <h2>Le restaurant</h2>
+      <h2>La visite</h2>
+      <div class="q-block">
+        <label class="q" for="agent">Votre prénom</label>
+        <input type="text" id="agent" autocomplete="given-name">
+      </div>
       <div class="q-block">
         <label class="q" for="nom">Nom du restaurant</label>
         <input type="text" id="nom" autocomplete="off">
@@ -149,9 +153,11 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
 
   <section id="view-list" class="hidden">
     <div class="actions">
+      <button class="btn" id="sendBtn">Envoyer les fiches en attente</button>
       <button class="btn alt" id="exportBtn">Télécharger pour Excel (CSV)</button>
     </div>
     <div id="exportMsg" role="status"></div>
+    <div id="sendMsg" role="status"></div>
     <div id="entries"></div>
   </section>
 </main>
@@ -168,6 +174,10 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
   var fiches = [];
   try { fiches = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { fiches = []; }
   if (!Array.isArray(fiches)) fiches = [];
+  var URL_ENVOI = "https://script.google.com/macros/s/AKfycbyDko3u3csLfK4IBstHSrZKOvGDNQLJ_xjtQLTk1VqIe6_oEU58XV5E7JWlsu7niCiywg/exec";
+  // Les fiches faites avant l’envoi automatique ne sont pas renvoyées
+  fiches.forEach(function(f){ if (f.envoye === undefined) f.envoye = true; });
+  var AGENT_KEY = "lapin-agent";
 
   function persist(){ try { localStorage.setItem(KEY, JSON.stringify(fiches)); return true; } catch (e) { return false; } }
   function $(id){ return document.getElementById(id); }
@@ -218,7 +228,11 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
   $("tab-form").onclick = function(){ show("form"); };
   $("tab-list").onclick = function(){ show("list"); };
 
-  function counter(){ $("tab-list").textContent = "Fiches enregistrées (" + fiches.length + ")"; }
+  function enAttente(){ return fiches.filter(function(f){ return !f.envoye; }).length; }
+  function counter(){
+    var n = enAttente();
+    $("tab-list").textContent = "Fiches enregistrées (" + fiches.length + ")" + (n ? " · " + n + " à envoyer" : "");
+  }
 
   function msg(el, text, type){
     el.innerHTML = "";
@@ -232,9 +246,14 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
   // Enregistrer
   $("save").onclick = function(){
     var nom = $("nom").value.trim();
+    var agent = $("agent").value.trim();
+    if (!agent) { msg($("formMsg"), "Indique ton prénom avant d’enregistrer.", "err"); $("agent").focus(); return; }
     if (!nom) { msg($("formMsg"), "Indique le nom du restaurant avant d’enregistrer.", "err"); $("nom").focus(); return; }
-    fiches.unshift({
-      id: Date.now(),
+    try { localStorage.setItem(AGENT_KEY, agent); } catch (e) {}
+    var nouvelle = {
+      id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+      envoye: false,
+      agent: agent,
       date: new Date().toISOString().slice(0, 10),
       nom: nom,
       tel: $("tel").value.trim(),
@@ -247,7 +266,8 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
       q6: $("q6").value,
       q6u: $("q6u").value,
       q7: val("q7")
-    });
+    };
+    fiches.unshift(nouvelle);
     var ok = persist();
     counter();
     // Vider le formulaire
@@ -255,8 +275,14 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
     document.querySelectorAll('input[type="radio"]').forEach(function(r){ r.checked = false; });
     $("block5").classList.add("hidden");
     $("q4a").classList.add("hidden");
-    msg($("formMsg"), ok ? "Fiche enregistrée pour « " + nom + " »." : "Fiche gardée pour cette session seulement : l’appareil refuse l’enregistrement.", ok ? "ok" : "err");
+    msg($("formMsg"), ok ? "Fiche enregistrée pour « " + nom + " ». Envoi en cours…" : "Fiche gardée pour cette session seulement : l’appareil refuse l’enregistrement.", ok ? "ok" : "err");
     window.scrollTo(0, 0);
+    envoyerEnAttente().then(function(){
+      if (!ok) return;
+      msg($("formMsg"), nouvelle.envoye
+        ? "Fiche enregistrée et envoyée au tableau pour « " + nom + " »."
+        : "Fiche enregistrée pour « " + nom + " ». Pas de réseau : elle partira dès que la connexion revient.", "ok");
+    });
   };
 
   // Affichage de la liste
@@ -291,7 +317,7 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
 
       var meta = document.createElement("div");
       meta.className = "tel";
-      meta.textContent = (f.tel ? f.tel + " · " : "") + f.date;
+      meta.textContent = (f.tel ? f.tel + " · " : "") + f.date + (f.agent ? " · " + f.agent : "") + " · " + (f.envoye ? "envoyée ✓" : "en attente d’envoi");
       c.appendChild(meta);
 
       var dl = document.createElement("dl");
@@ -330,10 +356,10 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
   function cell(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
   $("exportBtn").onclick = function(){
     if (!fiches.length) { msg($("exportMsg"), "Rien à exporter : enregistre d’abord une fiche.", "err"); return; }
-    var head = ["Date","Restaurant","Téléphone","Lapins par semaine","Vivants ou morts","Poids souhaité (kg)","Approvisionnement","Fournisseur satisfaisant","Prix actuel (FCFA)","Unité du prix","Prêt à tester"];
+    var head = ["Date","Agent","Restaurant","Téléphone","Lapins par semaine","Vivants ou morts","Poids souhaité (kg)","Approvisionnement","Fournisseur satisfaisant","Prix actuel (FCFA)","Unité du prix","Prêt à tester"];
     var lines = [head.map(cell).join(";")];
     fiches.slice().reverse().forEach(function(f){
-      lines.push([f.date,f.nom,f.tel,f.q1,f.q2,f.q3,(f.q4 === "Autre" && f.q4a ? "Autre : " + f.q4a : f.q4),f.q5,f.q6,f.q6u,f.q7].map(cell).join(";"));
+      lines.push([f.date,f.agent,f.nom,f.tel,f.q1,f.q2,f.q3,(f.q4 === "Autre" && f.q4a ? "Autre : " + f.q4a : f.q4),f.q5,f.q6,f.q6u,f.q7].map(cell).join(";"));
     });
     var text = "\uFEFF" + lines.join("\r\n");
     function fallback(){
@@ -361,7 +387,57 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:12
     }, function(){ fallback(); });
   };
 
+  // ---------- Envoi vers le tableau Google ----------
+  function payload(f){
+    return {
+      id: f.id, date: f.date, agent: f.agent || "", restaurant: f.nom, tel: f.tel,
+      q1: f.q1, q2: f.q2, q3: f.q3,
+      q4: (f.q4 === "Autre" && f.q4a ? "Autre : " + f.q4a : f.q4),
+      q5: f.q5, q6: f.q6, q6u: f.q6u, q7: f.q7
+    };
+  }
+  function reseauSansLecture(corps){
+    return fetch(URL_ENVOI, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: corps })
+      .then(function(){ return true; });
+  }
+  function envoyerUne(f){
+    var corps = JSON.stringify(payload(f));
+    return fetch(URL_ENVOI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: corps })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ return !!(j && j.ok); }, function(){ return reseauSansLecture(corps); });
+  }
+  var enCours = false;
+  function envoyerEnAttente(){
+    if (enCours) return Promise.resolve();
+    var liste = fiches.filter(function(f){ return !f.envoye; });
+    if (!liste.length) return Promise.resolve();
+    enCours = true;
+    var chaine = Promise.resolve();
+    liste.slice().reverse().forEach(function(f){
+      chaine = chaine.then(function(){
+        return envoyerUne(f).then(function(ok){ if (ok) { f.envoye = true; persist(); } }, function(){});
+      });
+    });
+    return chaine.then(function(){
+      enCours = false;
+      counter();
+      if (!$("view-list").classList.contains("hidden")) render();
+    });
+  }
+  $("sendBtn").onclick = function(){
+    if (!enAttente()) { msg($("sendMsg"), "Toutes les fiches sont déjà envoyées.", "ok"); return; }
+    msg($("sendMsg"), "Envoi en cours…", "ok");
+    envoyerEnAttente().then(function(){
+      var n = enAttente();
+      msg($("sendMsg"), n ? n + " fiche(s) pas encore envoyée(s). Vérifie ta connexion et réessaie." : "Toutes les fiches sont envoyées au tableau.", n ? "err" : "ok");
+    });
+  };
+  window.addEventListener("online", envoyerEnAttente);
+  setInterval(envoyerEnAttente, 60000);
+
+  try { $("agent").value = localStorage.getItem(AGENT_KEY) || ""; } catch (e) {}
   counter();
+  envoyerEnAttente();
 })();
 </script>
 </body>
